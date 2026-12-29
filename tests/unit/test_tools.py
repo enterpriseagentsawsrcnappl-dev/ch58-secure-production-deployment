@@ -6,7 +6,7 @@ from tests.unit.conftest import GOOD_TESTS, ON_CALL, RELEASE_ENGINEER, SECURITY,
 
 
 def test_high_severity_finding_blocks_the_pipeline(store, secrets, pipeline):
-    # PRD acceptance: a high-severity image finding blocks the pipeline.
+    # Acceptance: a high-severity image finding blocks the pipeline.
     build = new_build(store, secrets, good_manifest(packages=[{"name": "libdemo-crypto", "version": "1.0.1"}]))
     release = pipeline.run(RELEASE_ENGINEER, build["id"])
     assert release["status"] == "blocked"
@@ -26,7 +26,7 @@ def test_medium_finding_does_not_block_the_pipeline(store, secrets, pipeline):
 
 
 def test_no_secret_appears_in_build_logs(store, secrets):
-    # PRD acceptance: no secret appears in the build logs.
+    # Acceptance: no secret appears in the build logs.
     build = new_build(store, secrets)
     assert not any("synthetic-demo-only" in line for line in build["log"])
     assert any("[REDACTED]" in line for line in build["log"])
@@ -105,7 +105,7 @@ def test_the_person_who_ran_the_release_cannot_approve_it(store, secrets, pipeli
 
 
 def test_release_records_the_approver_and_deploys(store, secrets, pipeline):
-    # PRD acceptance: every release records the approver.
+    # Acceptance: every release records the approver.
     release = pipeline.run(RELEASE_ENGINEER, new_build(store, secrets)["id"])
     tools.approve_release(store, SECURITY, release["id"], "scan and tests reviewed", "2026-03-01T10:00:00+00:00")
     done = pipeline.run(RELEASE_ENGINEER, release["build_id"])
@@ -131,7 +131,7 @@ def test_failed_health_probe_keeps_the_live_slot(store, secrets, pipeline):
 
 
 def test_rollback_completes_within_the_five_minute_budget(store, secrets, pipeline):
-    # PRD acceptance: rollback completes in under 5 minutes (timed with an injected clock).
+    # Acceptance: rollback completes in under 5 minutes (timed with an injected clock).
     ticks = iter([100.0, 102.5])
     release = pipeline.run(RELEASE_ENGINEER, new_build(store, secrets)["id"])
     tools.approve_release(store, SECURITY, release["id"], "ok", "2026-03-01T10:00:00+00:00")

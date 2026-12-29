@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
     aws_region: str = "us-east-1"
     scanner: str = "offline"                  # "offline" advisory table or "inspector"
-    rollback_budget_seconds: float = 300.0    # PRD: rollback completes in under 5 minutes
+    rollback_budget_seconds: float = 300.0    # requirement: rollback completes in under 5 minutes
 
 
 @lru_cache

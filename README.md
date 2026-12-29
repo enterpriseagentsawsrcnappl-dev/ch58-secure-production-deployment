@@ -5,7 +5,58 @@ build with its image digest and a redacted log, scans the packages against a syn
 runs policy and contract checks, stops at a security approval gate, deploys blue/green to the idle
 slot, and rolls back in one step. No model is in the release path.
 
-PRD: [PRD-CH58-SECURE-PRODUCTION-DEPLOYMENT](../../PRDs/PRD-CH58-SECURE-PRODUCTION-DEPLOYMENT.md)
+## Architecture and flow diagrams
+
+Components ([full diagram](docs/architecture.md)):
+
+```mermaid
+flowchart LR
+    API["app/main.py FastAPI"] --> Pipe["app/agent.py ReleasePipeline"]
+    MCP["app/mcp_server.py FastMCP"] --> Pipe
+    Pipe --> Tools["app/tools.py checks, approval, deploy"]
+    Tools --> Store["app/store.py"]
+```
+
+Request flow for one release run ([full diagram](docs/request-flow.md)):
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant API
+    participant Pipe
+    participant Store
+    Caller->>API: POST /v1/releases
+    API->>Pipe: run
+    Pipe->>Store: scan, checks, approval gate, deploy
+    Pipe-->>API: release record
+    API-->>Caller: 200 ReleaseOut
+```
+
+Agent (release pipeline) states ([full diagram](docs/agentic-flow.md)):
+
+```mermaid
+stateDiagram-v2
+    [*] --> scan
+    scan --> blocked : blocking finding
+    scan --> checks : no blocking finding
+    checks --> failed_checks : a check fails
+    checks --> approval : all checks pass
+    approval --> awaiting_approval : no approver recorded
+    approval --> deploy : approver recorded
+    awaiting_approval --> scan : run again after approval
+```
+
+MCP tool invocations and role checks ([full diagram](docs/mcp-agent-invocations.md)):
+
+```mermaid
+sequenceDiagram
+    participant Client as "MCP client"
+    participant MCP as "app/mcp_server.py"
+    participant Tools as "app/tools.py"
+    Client->>MCP: release.approve
+    MCP->>Tools: approve_release
+    Tools->>Tools: require security_reviewer and refuse the run_by user
+```
 
 ## Architecture
 
@@ -88,7 +139,7 @@ pytest -q tests/unit --cov=app --cov-report=term
 Measured: **41 tests passed**, total line coverage **93%** of `app/`. The PostgresStore class, the Bedrock
 summariser, the Inspector scanner and the Secrets Manager provider are excluded with `# pragma: no cover`.
 
-PRD criteria as tests: `test_high_severity_finding_blocks_the_pipeline`, `test_no_secret_appears_in_build_logs`,
+Acceptance criteria as tests: `test_high_severity_finding_blocks_the_pipeline`, `test_no_secret_appears_in_build_logs`,
 `test_rollback_completes_within_the_five_minute_budget` (timed with an injected clock, not a live rollback),
 `test_release_records_the_approver_and_deploys`. Safety rules: only a security reviewer approves, the person
 who ran a release cannot approve it, deploy happens only after the approval gate, a failed health probe keeps the
@@ -110,5 +161,5 @@ returned `deployed` with the approver recorded (200); `POST /v1/rollbacks` switc
 - Amazon Inspector image findings are not read; the advisory table is synthetic.
 - "Rollback completes in under 5 minutes": measured for the in-process switch only, not for a live rollback
   in an AWS account.
-- No runtime threat detection (out of scope in the PRD) and no infrastructure as code.
+- No runtime threat detection and no infrastructure as code.
 - No production readiness is claimed from these tests.

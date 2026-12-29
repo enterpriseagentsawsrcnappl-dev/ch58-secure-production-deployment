@@ -29,7 +29,7 @@ app = FastAPI(
     version="0.1.0",
     description="Builds and scans an agent image record, runs policy and contract checks, requires a security "
                 "approval, deploys blue/green and rolls back in one step. No model decides releases. "
-                "Synthetic data only. PRD: PRD-CH58-SECURE-PRODUCTION-DEPLOYMENT.",
+                "Synthetic data only.",
 )
 
 STATUS_FOR_CODE = {"unauthenticated": 401, "forbidden": 403, "not_found": 404, "conflict": 409, "invalid": 422}
