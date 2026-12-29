@@ -1,0 +1,24 @@
+# Local stack: the API plus PostgreSQL 16 with pgvector (demo password, local only).
+# Run: docker compose up --build   then open http://localhost:19058/docs
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: releasedesk
+      POSTGRES_PASSWORD: releasedesk-local
+      POSTGRES_DB: releasedesk
+    ports: ["25058:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U releasedesk -d releasedesk"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      RELEASE_DATABASE_URL: postgresql://releasedesk:releasedesk-local@postgres:5432/releasedesk
+      RELEASE_MODEL_PROVIDER: offline
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["19058:8000"]
